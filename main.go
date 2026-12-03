@@ -2,7 +2,6 @@ package main
 
 import (
 	"bufio"
-	"io"
 	"os"
 	"os/exec"
 	"os/user"
@@ -40,10 +39,11 @@ func main() {
 		lipgloss.Printf("pavlova: can't get current working directory: %v", err.Error())
 		os.Exit(1)
 	}
+	starter.WriteRune(' ')
 	starter.WriteString(style.Dir(wd))
 
 	if sub == "prompt" {
-		lipgloss.Print(starter.String(), "> ")
+		lipgloss.Print(starter.String(), style.Liner("> "))
 		scanner := bufio.NewScanner(os.Stdin)
 		if !scanner.Scan() {
 			return
@@ -70,31 +70,19 @@ func main() {
 
 		cmd := exec.Command(parts[0], parts[1:]...)
 
-		out, err := cmd.StdoutPipe()
-		if err != nil {
-			lipgloss.Fprint(os.Stderr, style.Error(err))
-			os.Exit(127)
-		}
-
-		ebuf, err := cmd.StderrPipe()
-		if err != nil {
-			lipgloss.Fprint(os.Stderr, style.Error(err))
-			os.Exit(127)
-		}
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
 
 		if err := cmd.Start(); err != nil {
 			lipgloss.Fprint(os.Stderr, style.Error(err))
 			os.Exit(127)
 		}
 
-		go io.Copy(os.Stderr, ebuf)
-		io.Copy(os.Stdout, out)
-
 		if err := cmd.Wait(); err != nil {
 			lipgloss.Fprint(os.Stderr, style.Error(err))
-			os.Exit(1)
 		}
 
+		lipgloss.Println()
 	}
 
 	os.Exit(0)
